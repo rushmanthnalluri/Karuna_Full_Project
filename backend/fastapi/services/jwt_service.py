@@ -140,3 +140,19 @@ async def revoke_refresh_tokens_for_user(user_id: int, db: AsyncSession) -> None
     now = datetime.now(tz=timezone.utc)
     for t in tokens:
         t.revoked_at = now
+
+
+def require_roles(*allowed_roles: str):
+    """Dependency factory mirroring Spring's @PreAuthorize("hasAnyRole(...)")."""
+
+    async def _checker(current_user: User = Depends(get_current_user)) -> User:
+        user_role = (current_user.role or "").upper()
+        normalized = {r.upper() for r in allowed_roles}
+        if user_role not in normalized:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient permissions",
+            )
+        return current_user
+
+    return _checker

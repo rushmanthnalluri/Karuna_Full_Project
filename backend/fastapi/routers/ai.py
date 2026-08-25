@@ -19,6 +19,7 @@ router = APIRouter(tags=["ai"])
 
 
 @router.get("/health")
+@router.get("/api/ai/health")
 def health_check():
     return get_health_status()
 

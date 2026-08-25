@@ -6,7 +6,22 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
 from database import Base, engine
-from routers import adoptions, ai, auth, cases, donations, users, vets
+from routers import (
+    adoptions,
+    admin,
+    ai,
+    analytics,
+    animals,
+    auth,
+    cases,
+    donations,
+    ngos,
+    uploads,
+    users,
+    veterinarians,
+    volunteers,
+    vets,
+)
 from services.ws_broadcaster import manager
 
 logging.basicConfig(level=logging.INFO)
@@ -27,7 +42,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Karuṇā Animal Rescue API",
-    version="1.0.0",
+    version="2.0.0",
     description="Unified API for the Karuṇā animal rescue platform, AI Diagnostic Services & TomTom Geolocation",
     lifespan=lifespan,
 )
@@ -43,21 +58,33 @@ app.add_middleware(
 
 API_PREFIX = "/api"
 
+
+@app.get("/api/health")
+async def health_check():
+    # Platform health — must be registered before the AI router so it wins
+    # over the AI service health probe (Spring parity: /api/ai/health is AI).
+    return {"status": "ok", "localAiServiceEnabled": True}
+
+
 app.include_router(auth.router, prefix=API_PREFIX)
 app.include_router(cases.router, prefix=API_PREFIX)
 app.include_router(donations.router, prefix=API_PREFIX)
 app.include_router(adoptions.router, prefix=API_PREFIX)
-app.include_router(ai.router, prefix=API_PREFIX)
 app.include_router(users.router, prefix=API_PREFIX)
+app.include_router(volunteers.router, prefix=API_PREFIX)
+app.include_router(animals.router, prefix=API_PREFIX)
+app.include_router(ngos.router, prefix=API_PREFIX)
+app.include_router(veterinarians.router, prefix=API_PREFIX)
+app.include_router(analytics.router, prefix=API_PREFIX)
+app.include_router(admin.router, prefix=API_PREFIX)
+app.include_router(uploads.router, prefix=API_PREFIX)
+
+# AI + geolocation routers register both prefixed and root paths
+app.include_router(ai.router, prefix=API_PREFIX)
 app.include_router(vets.router, prefix=API_PREFIX)
 
 app.include_router(ai.router)
 app.include_router(vets.router)
-
-
-@app.get("/api/health")
-async def health_check():
-    return {"status": "ok"}
 
 
 @app.websocket("/ws")
@@ -70,3 +97,6 @@ async def websocket_endpoint(websocket: WebSocket):
         manager.disconnect(websocket)
     except Exception:
         manager.disconnect(websocket)
+
+
+uploads.mount_static(app)
