@@ -60,7 +60,7 @@ async def get_nearby_vets(
     if tomtom_key:
         url = f"https://api.tomtom.com/search/2/poiSearch/veterinary.json?lat={lat}&lon={lon}&radius={radius}&key={tomtom_key}&limit=6"
         try:
-            async with httpx.AsyncClient(timeout=5.0, verify=False) as client:
+            async with httpx.AsyncClient(timeout=5.0) as client:
                 res = await client.get(url)
                 if res.status_code == 200:
                     data = res.json()
@@ -91,8 +91,8 @@ async def get_nearby_vets(
                                 "openHours": "Emergency & OPD Open"
                             })
                         return {"source": "tomtom_live", "results": formatted}
-        except Exception as e:
-            print(f"TomTom API live search note: {e}")
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError):
+            pass  # Use the existing fallback without logging URLs or keys.
             
     return {"source": "curated_database", "results": FALLBACK_VETS}
 
@@ -112,7 +112,7 @@ async def calculate_route(
     if tomtom_key:
         route_url = f"https://api.tomtom.com/routing/1/calculateRoute/{fromLat},{fromLon}:{toLat},{toLon}/json?key={tomtom_key}&traffic=true"
         try:
-            async with httpx.AsyncClient(timeout=6.0, verify=False) as client:
+            async with httpx.AsyncClient(timeout=6.0) as client:
                 res = await client.get(route_url)
                 if res.status_code == 200:
                     data = res.json()
@@ -134,8 +134,8 @@ async def calculate_route(
                             "pointsCount": len(points),
                             "points": points[:50],  # sample points for lightweight transport
                         }
-        except Exception as e:
-            print(f"TomTom routing note: {e}")
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError):
+            pass  # Use the existing fallback without logging URLs or keys.
 
     # Fallback estimated calculation
     return {

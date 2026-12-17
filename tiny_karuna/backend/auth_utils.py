@@ -6,7 +6,9 @@ from jose import jwt, JWTError
 import hashlib
 
 # Load JWT secret from env
-JWT_SECRET = os.getenv("KARUNA_JWT_SECRET", "karuna_jwt_secure_signing_secret_for_local_development_2026")
+JWT_SECRET = os.environ["KARUNA_JWT_SECRET"]
+if len(JWT_SECRET.strip()) < 32:
+    raise ValueError("KARUNA_JWT_SECRET must contain at least 32 characters")
 ALGORITHM = "HS256"
 
 def hash_refresh_token(token: str) -> str:

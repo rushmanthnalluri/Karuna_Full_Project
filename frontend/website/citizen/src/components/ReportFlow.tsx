@@ -19,7 +19,8 @@ interface VetContact {
   openHours: string;
 }
 
-const TOMTOM_KEY = 'TZvW08tuU15aMfSov899sTfeSj98vTMu';
+// Vite exposes this value to browsers. Use a restricted public key only.
+const TOMTOM_KEY = encodeURIComponent(import.meta.env.VITE_TOMTOM_PUBLIC_KEY?.trim() || '');
 
 // ── Multi-Species Clinical Knowledge Engine ────────────────────────────────
 const CLINICAL_KNOWLEDGE: Record<string, any> = {
@@ -288,6 +289,7 @@ export const ReportFlow: React.FC<Props> = ({ user, onNeedLogin }) => {
 
   // ── Live TomTom POI Search ────────────────────────────────────────────────
   const fetchNearbyVetsFromTomTom = async (searchLat: number, searchLon: number) => {
+    if (!TOMTOM_KEY) return;
     try {
       const res = await fetch(
         `https://api.tomtom.com/search/2/poiSearch/veterinary.json?lat=${searchLat}&lon=${searchLon}&radius=25000&key=${TOMTOM_KEY}&limit=6`
@@ -314,14 +316,14 @@ export const ReportFlow: React.FC<Props> = ({ user, onNeedLogin }) => {
         }
       }
     } catch (e) {
-      console.warn('TomTom live fetch error:', e);
+      console.warn('TomTom live fetch error:');
     }
   };
 
   // ── Live TomTom Route Calculation ─────────────────────────────────────────
   const selectVetForRoute = async (vet: VetContact, fromL = lat, fromLn = lon) => {
     setSelectedVet(vet);
-    if (!vet.lat || !vet.lon) return;
+    if (!TOMTOM_KEY || !vet.lat || !vet.lon) return;
 
     try {
       const res = await fetch(
@@ -338,7 +340,7 @@ export const ReportFlow: React.FC<Props> = ({ user, onNeedLogin }) => {
         }
       }
     } catch (e) {
-      console.warn('Route calculation note:', e);
+      console.warn('Route calculation note:');
     }
   };
 
@@ -395,6 +397,7 @@ export const ReportFlow: React.FC<Props> = ({ user, onNeedLogin }) => {
   const handleManualLocationSet = async () => {
     if (locationInput.trim()) {
       setCapturedLocation(locationInput.trim());
+      if (!TOMTOM_KEY) return;
       try {
         const res = await fetch(
           `https://api.tomtom.com/search/2/geocode/${encodeURIComponent(locationInput.trim())}.json?key=${TOMTOM_KEY}&limit=1`
@@ -409,7 +412,7 @@ export const ReportFlow: React.FC<Props> = ({ user, onNeedLogin }) => {
           }
         }
       } catch (e) {
-        console.warn('Geocoding note:', e);
+        console.warn('Geocoding note:');
       }
     }
   };
