@@ -29,13 +29,15 @@ def load_springboot_env():
 load_springboot_env()
 
 # Retrieve variables (with local fallback if needed)
-POSTGRES_URL = os.getenv("POSTGRES_URL", "jdbc:postgresql://localhost:5432/karuna")
-MONGODB_URI = os.getenv("MONGODB_URI", "mongodb://localhost:27017/karuna")
-JWT_SECRET = os.getenv("KARUNA_JWT_SECRET", "karuna_jwt_secure_signing_secret_for_local_development_2026")
+POSTGRES_URL = os.environ["POSTGRES_URL"]
+MONGODB_URI = os.environ["MONGODB_URI"]
+JWT_SECRET = os.environ["KARUNA_JWT_SECRET"]
+if len(JWT_SECRET.strip()) < 32:
+    raise ValueError("KARUNA_JWT_SECRET must contain at least 32 characters")
 
 # Convert JDBC url to standard SQLAlchemy URL (injecting username and password)
-db_user = os.getenv("POSTGRES_USERNAME", "karuna")
-db_pass = os.getenv("POSTGRES_PASSWORD", "replace-with-a-local-password")
+db_user = os.environ["POSTGRES_USERNAME"]
+db_pass = os.environ["POSTGRES_PASSWORD"]
 host_and_db = POSTGRES_URL.replace("jdbc:postgresql://", "")
 sqlalchemy_db_url = f"postgresql://{db_user}:{db_pass}@{host_and_db}"
 
@@ -53,8 +55,8 @@ try:
         conn.execute(text("CREATE SCHEMA IF NOT EXISTS karuna;"))
         conn.commit()
     print("🎨 Database schema 'karuna' verified/created successfully!")
-except Exception as e:
-    print(f"⚠️ Warning: Could not create schema 'karuna': {e}")
+except Exception:
+    print("Database initialization failed. Check local settings and connectivity.")
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
@@ -66,8 +68,8 @@ try:
     mongo_client.server_info()
     mongo_db = mongo_client["karuna"]
     print("🍃 Connected to MongoDB Atlas successfully!")
-except Exception as e:
-    print(f"⚠️ Warning: Could not connect to MongoDB: {e}. Falling back to mock logger.")
+except Exception:
+    print("Database initialization failed. Check local settings and connectivity.")
     mongo_db = None
 
 # DB Dependency injection helper
